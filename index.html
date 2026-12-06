@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basketball Random Matchup Scoreboard</title>
+    <style>
+        :root {
+            --bg-dark: #121212;
+            --panel-bg: #1e1e1e;
+            --panel-border: #303030;
+            --primary-btn: #c8102e;
+            --primary-btn-hover: #a00c24;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100dvh;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Control Bar */
+        .top-controls {
+            flex-shrink: 0;
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--panel-border);
+            padding: 8px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            z-index: 10;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .control-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #cccccc;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, button {
+            padding: 7px 12px;
+            font-size: 0.9rem;
+            border-radius: 6px;
+            border: 1px solid #3a3a3a;
+            background-color: #2a2a2a;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select:hover, button:hover {
+            border-color: #666;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--primary-btn);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-btn);
+            border-color: var(--primary-btn);
+            color: #ffffff;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-btn-hover);
+            border-color: var(--primary-btn-hover);
+        }
+
+        .btn-secondary {
+            background-color: #2c2c2c;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-secondary:hover {
+            background-color: #383838;
+        }
+
+        /* Layout Selector Pills */
+        .layout-pills {
+            display: inline-flex;
+            background: #141414;
+            padding: 3px;
+            border-radius: 7px;
+            border: 1px solid #333;
+        }
+
+        .layout-pills button {
+            padding: 4px 10px;
+            border: none;
+            background: transparent;
+            color: #aaa;
+            font-weight: 700;
+            border-radius: 5px;
+            font-size: 0.85rem;
+        }
+
+        .layout-pills button.active {
+            background: var(--primary-btn);
+            color: #ffffff;
+        }
+
+        /* Rank Switches */
+        .rank-switches {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-left: 12px;
+            border-left: 1px solid #333;
+            font-size: 0.85rem;
+        }
+
+        .switch-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            user-select: none;
+            color: #e0e0e0;
+        }
+
+        .switch-label.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .switch-label input[type="checkbox"] {
+            accent-color: var(--primary-btn);
+            width: 15px;
+            height: 15px;
+            cursor: inherit;
+            margin: 0;
+        }
+
+        .sync-status {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #aaa;
+            font-weight: 600;
+        }
+
+        .sync-status.live {
+            background: rgba(46, 204, 113, 0.18);
+            color: #2ecc71;
+        }
+
+        /* Scoreboard Arena Grid - Scales to Viewport */
+        .scoreboards-grid {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            padding: clamp(8px, 1.5vmin, 20px);
+            display: grid;
+            gap: clamp(8px, 1.5vmin, 20px);
+            align-items: stretch;
+            justify-items: stretch;
+        }
+
+        .scoreboards-grid[data-count="1"] {
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .scoreboards-grid[data-count="2"] {
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: 1fr;
+        }
+
+        .scoreboards-grid[data-count="3"] {
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: 1fr;
+        }
+
+        .scoreboards-grid[data-count="4"] {
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+        }
+
+        @media (max-width: 820px) and (orientation: portrait) {
+            .scoreboards-grid[data-count="2"] {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(2, 1fr);
+            }
+            .scoreboards-grid[data-count="3"] {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(3, 1fr);
+            }
+        }
+
+        /* Individual Scoreboard Card (Container Query Root for Proportional Scaling) */
+        .scoreboard-card {
+            --bg-color: #1d428a;
+            --accent-color: #c8102e;
+            --text-color: #ffffff;
+
+            container-type: size;
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.25) 100%), var(--bg-color);
+            border: clamp(4px, 1.2cqmin, 8px) solid var(--accent-color);
+            border-radius: clamp(12px, 2.5cqmin, 22px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            transition: background-color 0.45s ease, border-color 0.45s ease, box-shadow 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .scoreboard-card.active-gamepad {
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65), 0 10px 28px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Card Header Bar (Per-Board League/Pool & Single Simulate) */
+        .board-header {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(4px, 1.2cqmin, 10px) clamp(8px, 2cqmin, 16px);
+            background: rgba(0, 0, 0, 0.28);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            gap: 6px;
+        }
+
+        .board-header-left, .board-header-right {
+            display: flex;
+            align-items: center;
+            gap: clamp(4px, 1cqmin, 8px);
+        }
+
+        .board-badge {
+            font-size: clamp(0.6rem, 1.8cqmin, 0.8rem);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-color);
+            opacity: 0.85;
+            white-space: nowrap;
+        }
+
+        .gamepad-pill {
+            font-size: clamp(0.55rem, 1.6cqmin, 0.72rem);
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            color: var(--text-color);
+            display: none;
+        }
+
+        .scoreboard-card.active-gamepad .gamepad-pill {
+            display: inline-block;
+        }
+
+        .board-select, .board-sim-btn {
+            padding: clamp(2px, 0.7cqmin, 5px) clamp(5px, 1.2cqmin, 10px);
+            font-size: clamp(0.62rem, 1.8cqmin, 0.82rem);
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.45);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-weight: 600;
+        }
+
+        .board-select:hover, .board-sim-btn:hover {
+            background: rgba(0, 0, 0, 0.75);
+            border-color: #ffffff;
+        }
+
+        /* Main Matchup Body */
+        .board-body {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: clamp(6px, 2cqmin, 24px);
+            gap: clamp(4px, 1.5cqmin, 16px);
+        }
+
+        .team {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 42%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .home-away-label {
+            font-size: clamp(0.55rem, 1.8cqmin, 0.95rem);
+            font-weight: 700;
+            color: var(--text-color);
+            opacity: 0.82;
+            margin-bottom: clamp(2px, 0.6cqmin, 6px);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            white-space: nowrap;
+        }
+
+        .team-name {
+            font-size: clamp(0.75rem, 3.2cqmin, 1.75rem);
+            font-weight: 800;
+            color: var(--text-color);
+            text-shadow: 1px 2px 4px rgba(0, 0, 0, 0.55);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            line-height: 1.15;
+            height: clamp(2.1em, 7.5cqmin, 2.6em);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            margin-bottom: clamp(4px, 1.2cqmin, 12px);
+            padding: 0 4px;
+            overflow: hidden;
+        }
+
+        .logo-container {
+            width: clamp(46px, 26cqmin, 200px);
+            height: clamp(46px, 26cqmin, 200px);
+            aspect-ratio: 1 / 1;
+            flex-shrink: 1;
+            background: rgba(255, 255, 255, 0.94);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 clamp(8px, 2.2cqmin, 18px) var(--accent-color), inset 0 0 8px rgba(0,0,0,0.12);
+            padding: clamp(5px, 2.2cqmin, 16px);
+            margin-bottom: clamp(4px, 1.4cqmin, 14px);
+        }
+
+        .team img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .score {
+            font-size: clamp(1.4rem, 8.5cqmin, 4.4rem);
+            font-weight: 800;
+            line-height: 1.05;
+            color: var(--text-color);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.55);
+            background: rgba(0, 0, 0, 0.32);
+            padding: clamp(2px, 0.8cqmin, 6px) clamp(12px, 3.6cqmin, 32px);
+            border-radius: clamp(6px, 1.5cqmin, 12px);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .vs {
+            font-size: clamp(1rem, 5cqmin, 3rem);
+            font-weight: 900;
+            font-style: italic;
+            color: var(--text-color);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.55);
+            user-select: none;
+        }
+
+        .score-controls {
+            display: flex;
+            gap: clamp(3px, 0.8cqmin, 6px);
+            margin-top: clamp(4px, 1.4cqmin, 14px);
+        }
+
+        .score-controls button {
+            padding: clamp(3px, 0.9cqmin, 7px) clamp(6px, 1.6cqmin, 12px);
+            font-size: clamp(0.62rem, 2cqmin, 0.98rem);
+            font-weight: 700;
+            margin: 0;
+            border-radius: clamp(4px, 0.9cqmin, 6px);
+            background-color: rgba(0, 0, 0, 0.5);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .score-controls button:hover {
+            background-color: rgba(0, 0, 0, 0.85);
+            border-color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .score-controls button:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="top-controls">
+        <!-- Layout Count Selector -->
+        <div class="control-group">
+            <span class="control-label">Boards:</span>
+            <div class="layout-pills" id="layoutPills">
+                <button type="button" class="active" onclick="setLayoutCount(1)">1</button>
+                <button type="button" onclick="setLayoutCount(2)">2</button>
+                <button type="button" onclick="setLayoutCount(3)">3</button>
+                <button type="button" onclick="setLayoutCount(4)">4</button>
+            </div>
+        </div>
+
+        <!-- Global League & Pool Controls -->
+        <div class="control-group">
+            <label class="control-label" for="globalLeague">League:</label>
+            <select id="globalLeague" onchange="handleGlobalLeagueChange()">
+                <option value="NBA">NBA</option>
+                <option value="GLeague">NBA G League</option>
+                <option value="College">College (NCAA)</option>
+            </select>
+
+            <label class="control-label" for="globalPool">Pool:</label>
+            <select id="globalPool" onchange="handleGlobalPoolChange()"></select>
+
+            <button type="button" class="btn-primary" onclick="simulateAllBoards()">Simulate All</button>
+            <button type="button" class="btn-secondary" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        </div>
+
+        <!-- Live Ranking Switches -->
+        <div class="rank-switches">
+            <label class="switch-label" for="mainRankSwitch">
+                <input type="checkbox" id="mainRankSwitch" checked onchange="handleMainSwitch()">
+                <span>Auto-Update Ranks</span>
+            </label>
+            <label class="switch-label" id="liveSwitchLabel" for="liveRankSwitch">
+                <input type="checkbox" id="liveRankSwitch" onchange="handleLiveSwitch()">
+                <span>Live Sync</span>
+            </label>
+            <span class="sync-status" id="syncStatus">Loading Ranks...</span>
+        </div>
+    </header>
+
+    <main class="scoreboards-grid" id="scoreboardsGrid" data-count="1"></main>
+
+    <script>
+        // --- LEAGUE POOL DEFINITIONS ---
+        const leaguePools = {
+            NBA: [
+                { value: "All", label: "Both Conferences" },
+                { value: "East", label: "Eastern Conference" },
+                { value: "West", label: "Western Conference" }
+            ],
+            GLeague: [
+                { value: "All", label: "Both Conferences" },
+                { value: "East", label: "Eastern Conference" },
+                { value: "West", label: "Western Conference" }
+            ],
+            College: [
+                { value: "All", label: "All Conferences" },
+                { value: "ACC", label: "ACC" },
+                { value: "Big 12", label: "Big 12" },
+                { value: "Big East", label: "Big East" },
+                { value: "Big Ten", label: "Big Ten" },
+                { value: "SEC", label: "SEC" },
+                { value: "WCC", label: "WCC" }
+            ]
+        };
+
+        // --- SEPARATE TEAM DATABASES BY LEAGUE (Teams never cross leagues) ---
+        const teamsDatabase = {
+            NBA: [
+                // Eastern Conference
+                { name: "Atlanta Hawks", abbr: "atl", conf: "East", c1: "#e03a3e", c2: "#c1d32f", defaultRank: 12, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Boston Celtics", abbr: "bos", conf: "East", c1: "#007A33", c2: "#BA9653", defaultRank: 4, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Brooklyn Nets", abbr: "bkn", conf: "East", c1: "#000000", c2: "#FFFFFF", defaultRank: 28, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Charlotte Hornets", abbr: "cha", conf: "East", c1: "#1d1160", c2: "#00788c", defaultRank: 16, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Chicago Bulls", abbr: "chi", conf: "East", c1: "#ce1141", c2: "#000000", defaultRank: 22, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Cleveland Cavaliers", abbr: "cle", conf: "East", c1: "#860038", c2: "#FDBB30", defaultRank: 9, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Detroit Pistons", abbr: "det", conf: "East", c1: "#c8102E", c2: "#1d42ba", defaultRank: 3, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Indiana Pacers", abbr: "ind", conf: "East", c1: "#002D62", c2: "#FDBB30", defaultRank: 29, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Miami Heat", abbr: "mia", conf: "East", c1: "#98002E", c2: "#F9A01B", defaultRank: 17, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Milwaukee Bucks", abbr: "mil", conf: "East", c1: "#00471B", c2: "#EEE1C6", defaultRank: 21, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "New York Knicks", abbr: "ny", conf: "East", c1: "#006BB6", c2: "#F58426", defaultRank: 6, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Orlando Magic", abbr: "orl", conf: "East", c1: "#0077c0", c2: "#C4CED4", defaultRank: 14, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Philadelphia 76ers", abbr: "phi", conf: "East", c1: "#006BB6", c2: "#ed174c", defaultRank: 15, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Toronto Raptors", abbr: "tor", conf: "East", c1: "#ce1141", c2: "#000000", defaultRank: 11, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Washington Wizards", abbr: "was", conf: "East", c1: "#002B5C", c2: "#e31837", defaultRank: 30, winPercent: 0, wins: 0, pointDifferential: 0 },
+                // Western Conference
+                { name: "Dallas Mavericks", abbr: "dal", conf: "West", c1: "#00538C", c2: "#B8C4CA", defaultRank: 24, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Denver Nuggets", abbr: "den", conf: "West", c1: "#0E2240", c2: "#FEC524", defaultRank: 5, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Golden State Warriors", abbr: "gs", conf: "West", c1: "#1D428A", c2: "#ffc72c", defaultRank: 20, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Houston Rockets", abbr: "hou", conf: "West", c1: "#CE1141", c2: "#000000", defaultRank: 8, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Los Angeles Clippers", abbr: "lac", conf: "West", c1: "#c8102E", c2: "#1d428a", defaultRank: 18, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Los Angeles Lakers", abbr: "lal", conf: "West", c1: "#552583", c2: "#FDB927", defaultRank: 7, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Memphis Grizzlies", abbr: "mem", conf: "West", c1: "#5D76A9", c2: "#12173F", defaultRank: 25, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Minnesota Timberwolves", abbr: "min", conf: "West", c1: "#0C2340", c2: "#236192", defaultRank: 10, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "New Orleans Pelicans", abbr: "no", conf: "West", c1: "#0C2340", c2: "#C8102E", defaultRank: 23, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Oklahoma City Thunder", abbr: "okc", conf: "West", c1: "#007ac1", c2: "#ef3b24", defaultRank: 1, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Phoenix Suns", abbr: "phx", conf: "West", c1: "#1d1160", c2: "#e56020", defaultRank: 13, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Portland Trail Blazers", abbr: "por", conf: "West", c1: "#E03A3E", c2: "#000000", defaultRank: 19, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Sacramento Kings", abbr: "sac", conf: "West", c1: "#5a2d81", c2: "#63727A", defaultRank: 27, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "San Antonio Spurs", abbr: "sa", conf: "West", c1: "#C4CED4", c2: "#000000", defaultRank: 2, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Utah Jazz", abbr: "utah", conf: "West", c1: "#002B5C", c2: "#00471B", defaultRank: 26, winPercent: 0, wins: 0, pointDifferential: 0 }
+            ],
+
+            GLeague: [
+                // Eastern Conference
+                { name: "Birmingham Squadron", nbaId: "1612709930", abbr: "bhm", altNames: ["squadron"], conf: "East", c1: "#0C2340", c2: "#C8102E", defaultRank: 18, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Capital City Go-Go", nbaId: "1612709928", abbr: "cap", altNames: ["go-go"], conf: "East", c1: "#002B5C", c2: "#E31837", defaultRank: 6, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Cleveland Charge", nbaId: "1612709893", abbr: "clc", altNames: ["charge"], conf: "East", c1: "#860038", c2: "#FDBB30", defaultRank: 14, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "College Park Skyhawks", nbaId: "1612709927", abbr: "cps", altNames: ["skyhawks"], conf: "East", c1: "#E03A3E", c2: "#C1D32F", defaultRank: 11, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Delaware Blue Coats", nbaId: "1612709909", abbr: "del", altNames: ["blue coats"], conf: "East", c1: "#006BB6", c2: "#ED174C", defaultRank: 5, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Grand Rapids Gold", nbaId: "1612709917", abbr: "grd", altNames: ["gold"], conf: "East", c1: "#0E2240", c2: "#FEC524", defaultRank: 21, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Greensboro Swarm", nbaId: "1612709922", abbr: "gbo", altNames: ["swarm"], conf: "East", c1: "#1D1160", c2: "#00788C", defaultRank: 24, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Indiana Mad Ants", nbaId: "1612709910", abbr: "ima", altNames: ["mad ants", "noblesville boom", "boom"], conf: "East", c1: "#002D62", c2: "#FDBB30", defaultRank: 8, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Long Island Nets", nbaId: "1612709921", abbr: "lin", altNames: ["long island"], conf: "East", c1: "#000000", c2: "#FFFFFF", defaultRank: 9, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Maine Celtics", nbaId: "1612709915", abbr: "mne", altNames: ["maine"], conf: "East", c1: "#007A33", c2: "#BA9653", defaultRank: 3, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Motor City Cruise", nbaId: "1612709905", abbr: "mcc", altNames: ["cruise"], conf: "East", c1: "#C8102E", c2: "#1D42BA", defaultRank: 16, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Osceola Magic", nbaId: "1612709913", abbr: "osc", altNames: ["osceola"], conf: "East", c1: "#0077C0", c2: "#C4CED4", defaultRank: 2, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Raptors 905", nbaId: "1612709920", abbr: "rap", altNames: ["905"], conf: "East", c1: "#CE1141", c2: "#000000", defaultRank: 26, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Westchester Knicks", nbaId: "1612709919", abbr: "wes", altNames: ["westchester"], conf: "East", c1: "#006BB6", c2: "#F58426", defaultRank: 12, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Windy City Bulls", nbaId: "1612709923", abbr: "wcb", altNames: ["windy city"], conf: "East", c1: "#CE1141", c2: "#000000", defaultRank: 22, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Wisconsin Herd", nbaId: "1612709925", abbr: "wis", altNames: ["herd"], conf: "East", c1: "#00471B", c2: "#EEE1C6", defaultRank: 27, winPercent: 0, wins: 0, pointDifferential: 0 },
+                // Western Conference
+                { name: "Austin Spurs", nbaId: "1612709890", abbr: "aus", altNames: ["austin"], conf: "West", c1: "#000000", c2: "#C4CED4", defaultRank: 13, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Iowa Wolves", nbaId: "1612709911", abbr: "iwa", altNames: ["wolves"], conf: "West", c1: "#0C2340", c2: "#236192", defaultRank: 29, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Memphis Hustle", nbaId: "1612709926", abbr: "mhu", altNames: ["hustle"], conf: "West", c1: "#5D76A9", c2: "#12173F", defaultRank: 20, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Mexico City Capitanes", nbaId: "1612709931", abbr: "mxc", altNames: ["capitanes"], conf: "West", c1: "#002B5C", c2: "#FDB927", defaultRank: 10, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Oklahoma City Blue", nbaId: "1612709889", abbr: "okb", altNames: ["blue"], conf: "West", c1: "#007AC1", c2: "#EF3B24", defaultRank: 1, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Rio Grande Valley Vipers", nbaId: "1612709908", abbr: "rgv", altNames: ["vipers"], conf: "West", c1: "#CE1141", c2: "#000000", defaultRank: 7, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Rip City Remix", nbaId: "1612709932", abbr: "rip", altNames: ["remix"], conf: "West", c1: "#E03A3E", c2: "#000000", defaultRank: 17, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Salt Lake City Stars", nbaId: "1612709903", abbr: "slc", altNames: ["stars"], conf: "West", c1: "#002B5C", c2: "#00471B", defaultRank: 15, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "San Diego Clippers", nbaId: "1612709924", abbr: "sdc", altNames: ["san diego", "ontario clippers"], conf: "West", c1: "#C8102E", c2: "#1D428A", defaultRank: 19, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Santa Cruz Warriors", nbaId: "1612709902", abbr: "scw", altNames: ["santa cruz"], conf: "West", c1: "#1D428A", c2: "#FFC72C", defaultRank: 4, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Sioux Falls Skyforce", nbaId: "1612709904", abbr: "sfs", altNames: ["skyforce", "sxf"], conf: "West", c1: "#98002E", c2: "#F9A01B", defaultRank: 3, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "South Bay Lakers", nbaId: "1612709901", abbr: "sbl", altNames: ["south bay"], conf: "West", c1: "#552583", c2: "#FDB927", defaultRank: 23, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Stockton Kings", nbaId: "1612709914", abbr: "stk", altNames: ["stockton", "sto"], conf: "West", c1: "#5A2D81", c2: "#63727A", defaultRank: 2, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Texas Legends", nbaId: "1612709907", abbr: "tex", altNames: ["legends"], conf: "West", c1: "#00538C", c2: "#B8C4CA", defaultRank: 25, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Valley Suns", nbaId: "1612709933", abbr: "val", altNames: ["valley"], conf: "West", c1: "#1D1160", c2: "#E56020", defaultRank: 28, winPercent: 0, wins: 0, pointDifferential: 0 }
+            ],
+
+            College: [
+                // ACC
+                { name: "Duke Blue Devils", espnId: "150", abbr: "DUKE", conf: "ACC", c1: "#003087", c2: "#FFFFFF", defaultRank: 2, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "North Carolina Tar Heels", espnId: "153", abbr: "UNC", conf: "ACC", c1: "#7BAFD4", c2: "#13294B", defaultRank: 9, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Virginia Cavaliers", espnId: "258", abbr: "UVA", conf: "ACC", c1: "#232D4B", c2: "#F84C1E", defaultRank: 22, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Louisville Cardinals", espnId: "97", abbr: "LOU", conf: "ACC", c1: "#AD0000", c2: "#000000", defaultRank: 18, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "NC State Wolfpack", espnId: "152", abbr: "NCST", conf: "ACC", c1: "#CC0000", c2: "#FFFFFF", defaultRank: 26, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Clemson Tigers", espnId: "228", abbr: "CLEM", conf: "ACC", c1: "#F56600", c2: "#522D80", defaultRank: 24, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Miami Hurricanes", espnId: "2390", abbr: "MIA", conf: "ACC", c1: "#F47321", c2: "#005030", defaultRank: 31, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Syracuse Orange", espnId: "183", abbr: "SYR", conf: "ACC", c1: "#F76900", c2: "#000E54", defaultRank: 34, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                // Big 12
+                { name: "Kansas Jayhawks", espnId: "2305", abbr: "KU", conf: "Big 12", c1: "#0051BA", c2: "#E8000D", defaultRank: 3, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Houston Cougars", espnId: "248", abbr: "HOU", conf: "Big 12", c1: "#C8102E", c2: "#FFFFFF", defaultRank: 4, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Iowa State Cyclones", espnId: "66", abbr: "ISU", conf: "Big 12", c1: "#C8102E", c2: "#F1BE48", defaultRank: 6, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Baylor Bears", espnId: "239", abbr: "BAY", conf: "Big 12", c1: "#154734", c2: "#FFB81C", defaultRank: 13, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Arizona Wildcats", espnId: "12", abbr: "ARIZ", conf: "Big 12", c1: "#CC0033", c2: "#003366", defaultRank: 11, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "BYU Cougars", espnId: "252", abbr: "BYU", conf: "Big 12", c1: "#002E5D", c2: "#FFFFFF", defaultRank: 21, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Texas Tech Red Raiders", espnId: "2641", abbr: "TTU", conf: "Big 12", c1: "#CC0000", c2: "#000000", defaultRank: 19, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                // Big East
+                { name: "UConn Huskies", espnId: "41", abbr: "CONN", conf: "Big East", c1: "#000E2F", c2: "#FFFFFF", defaultRank: 5, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Marquette Golden Eagles", espnId: "269", abbr: "MARQ", conf: "Big East", c1: "#003366", c2: "#FFCC00", defaultRank: 15, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Creighton Bluejays", espnId: "156", abbr: "CREI", conf: "Big East", c1: "#005CA9", c2: "#FFFFFF", defaultRank: 16, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Villanova Wildcats", espnId: "222", abbr: "NOVA", conf: "Big East", c1: "#00205B", c2: "#13B5EA", defaultRank: 29, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "St. John's Red Storm", espnId: "2599", abbr: "SJU", conf: "Big East", c1: "#BA0C2F", c2: "#FFFFFF", defaultRank: 20, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                // Big Ten
+                { name: "Purdue Boilermakers", espnId: "2509", abbr: "PUR", conf: "Big Ten", c1: "#CEB888", c2: "#000000", defaultRank: 12, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Illinois Fighting Illini", espnId: "356", abbr: "ILL", conf: "Big Ten", c1: "#E84A27", c2: "#13294B", defaultRank: 23, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Michigan State Spartans", espnId: "127", abbr: "MSU", conf: "Big Ten", c1: "#18453B", c2: "#FFFFFF", defaultRank: 17, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Michigan Wolverines", espnId: "130", abbr: "MICH", conf: "Big Ten", c1: "#00274C", c2: "#FFCB05", defaultRank: 25, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Indiana Hoosiers", espnId: "84", abbr: "IND", conf: "Big Ten", c1: "#990000", c2: "#EEEDEB", defaultRank: 27, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Wisconsin Badgers", espnId: "275", abbr: "WIS", conf: "Big Ten", c1: "#C5050C", c2: "#FFFFFF", defaultRank: 28, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "UCLA Bruins", espnId: "26", abbr: "UCLA", conf: "Big Ten", c1: "#2D68C4", c2: "#F2A900", defaultRank: 30, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                // SEC
+                { name: "Auburn Tigers", espnId: "2", abbr: "AUB", conf: "SEC", c1: "#0C2340", c2: "#E87722", defaultRank: 1, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Alabama Crimson Tide", espnId: "333", abbr: "ALA", conf: "SEC", c1: "#9E1B32", c2: "#FFFFFF", defaultRank: 7, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Tennessee Volunteers", espnId: "2633", abbr: "TENN", conf: "SEC", c1: "#FF8200", c2: "#FFFFFF", defaultRank: 8, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Kentucky Wildcats", espnId: "96", abbr: "UK", conf: "SEC", c1: "#0033A0", c2: "#FFFFFF", defaultRank: 14, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Florida Gators", espnId: "57", abbr: "FLA", conf: "SEC", c1: "#0021A5", c2: "#FA4616", defaultRank: 10, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Texas Longhorns", espnId: "251", abbr: "TEX", conf: "SEC", c1: "#BF5700", c2: "#FFFFFF", defaultRank: 32, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Arkansas Razorbacks", espnId: "8", abbr: "ARK", conf: "SEC", c1: "#9D2235", c2: "#FFFFFF", defaultRank: 33, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                // WCC
+                { name: "Gonzaga Bulldogs", espnId: "2250", abbr: "GONZ", conf: "WCC", c1: "#041E42", c2: "#C8102E", defaultRank: 11, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 },
+                { name: "Saint Mary's Gaels", espnId: "2608", abbr: "SMC", conf: "WCC", c1: "#003057", c2: "#D80024", defaultRank: 35, apRank: 999, winPercent: 0, wins: 0, pointDifferential: 0 }
+            ]
+        };
+
+        // --- APPLICATION STATE ---
+        let layoutCount = 1;
+        let activeGamepadBoardIndex = 0;
+        let livePollInterval = null;
+
+        const liveDataReady = {
+            NBA: false,
+            GLeague: false,
+            College: false
+        };
+
+        const boardsState = [
+            { league: "NBA", pool: "All", homeTeam: null, awayTeam: null, homeScore: 0, awayScore: 0 },
+            { league: "NBA", pool: "All", homeTeam: null, awayTeam: null, homeScore: 0, awayScore: 0 },
+            { league: "NBA", pool: "All", homeTeam: null, awayTeam: null, homeScore: 0, awayScore: 0 },
+            { league: "NBA", pool: "All", homeTeam: null, awayTeam: null, homeScore: 0, awayScore: 0 }
+        ];
+
+        // --- LOGO & COLOR HELPERS ---
+        function getLogoCandidates(league, team) {
+            const urls = [];
+            if (league === "NBA") {
+                urls.push(`https://a.espncdn.com/i/teamlogos/nba/500/${team.abbr}.png`);
+                if (team.espnLogoUrl) urls.push(team.espnLogoUrl);
+            } else if (league === "GLeague") {
+                if (team.nbaId) {
+                    urls.push(`https://ak-static.cms.nba.com/wp-content/uploads/logos/nbagleague/${team.nbaId}/primary/L/logo.svg`);
+                    urls.push(`https://cdn.nba.com/logos/nbagleague/${team.nbaId}/primary/L/logo.svg`);
+                    urls.push(`https://ak-static.cms.nba.com/wp-content/uploads/logos/nbagleague/${team.nbaId}/global/L/logo.svg`);
+                }
+                if (team.espnLogoUrl) {
+                    urls.push(team.espnLogoUrl);
+                }
+            } else if (league === "College") {
+                urls.push(`https://a.espncdn.com/i/teamlogos/ncaa/500/${team.espnId}.png`);
+                if (team.espnLogoUrl) urls.push(team.espnLogoUrl);
+            }
+            return [...new Set(urls)];
+        }
+
+        function getTeamLogoUrl(league, team) {
+            const candidates = getLogoCandidates(league, team);
+            return candidates[0] || createFallbackCrestDataUrl(team);
+        }
+
+        function handleLogoError(imgEl, league, teamName) {
+            const team = (teamsDatabase[league] || []).find(t => t.name === teamName);
+            if (!team) return;
+
+            const candidates = getLogoCandidates(league, team);
+            const currentStep = parseInt(imgEl.dataset.fallbackStep || "0", 10);
+            const nextStep = currentStep + 1;
+
+            if (nextStep < candidates.length) {
+                imgEl.dataset.fallbackStep = String(nextStep);
+                imgEl.src = candidates[nextStep];
+                return;
+            }
+
+            // Final offline fallback crest
+            imgEl.onerror = null;
+            imgEl.src = createFallbackCrestDataUrl(team);
+        }
+
+        function createFallbackCrestDataUrl(team) {
+            const initials = (team.abbr || team.name.slice(0, 3)).toUpperCase().slice(0, 4);
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="56" fill="${team.c1}" stroke="${team.c2}" stroke-width="6"/>
+                    <text x="60" y="68" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="900" font-size="30" fill="${getContrastYIQ(team.c1)}">${initials}</text>
+                </svg>
+            `.trim();
+            return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+        }
+
+        function getContrastYIQ(hexcolor) {
+            hexcolor = hexcolor.replace("#", "");
+            if (hexcolor.length === 3) {
+                hexcolor = hexcolor.split("").map(c => c + c).join("");
+            }
+            const r = parseInt(hexcolor.substr(0, 2), 16);
+            const g = parseInt(hexcolor.substr(2, 2), 16);
+            const b = parseInt(hexcolor.substr(4, 2), 16);
+            const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+            return (yiq >= 128) ? "#111111" : "#ffffff";
+        }
+
+        // --- SEPARATE LEAGUE RANKING ENGINE ---
+        function getTeamRank(league, poolFilter, targetTeam) {
+            const leagueTeams = teamsDatabase[league];
+            const useLive = document.getElementById("mainRankSwitch").checked && liveDataReady[league];
+
+            const filteredPool = poolFilter === "All"
+                ? [...leagueTeams]
+                : leagueTeams.filter(t => t.conf === poolFilter);
+
+            filteredPool.sort((a, b) => {
+                if (useLive) {
+                    if (league === "College") {
+                        if (a.apRank !== b.apRank) return a.apRank - b.apRank;
+                    }
+                    if (b.winPercent !== a.winPercent) return b.winPercent - a.winPercent;
+                    if (b.wins !== a.wins) return b.wins - a.wins;
+                    if (b.pointDifferential !== a.pointDifferential) return b.pointDifferential - a.pointDifferential;
+                }
+                return a.defaultRank - b.defaultRank;
+            });
+
+            const rankIndex = filteredPool.findIndex(t => t.name === targetTeam.name);
+            return rankIndex !== -1 ? rankIndex + 1 : targetTeam.defaultRank;
+        }
+
+        // --- CORS-SAFE JSON HELPER (WORKS ON HTTP(S) AND LOCAL FILE://) ---
+        async function fetchJsonWithCorsFallback(url) {
+            try {
+                const res = await fetch(url);
+                if (res.ok) return await res.json();
+            } catch (_) {
+                // Direct fetch blocked by CORS when endpoint omits ACAO header or origin is null
+            }
+
+            const proxies = [
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+                `https://corsproxy.io/?${encodeURIComponent(url)}`
+            ];
+
+            for (const proxyUrl of proxies) {
+                try {
+                    const res = await fetch(proxyUrl);
+                    if (res.ok) return await res.json();
+                } catch (_) {
+                    // Try next fallback
+                }
+            }
+            return null;
+        }
+
+        // --- LIVE STANDINGS & LOGOS FETCHING FOR ALL 3 LEAGUES ---
+        function matchTeamInLeague(league, teamObj) {
+            const teams = teamsDatabase[league];
+            const displayName = (teamObj.displayName || "").toLowerCase();
+            const shortName = (teamObj.shortDisplayName || "").toLowerCase();
+            const nickname = (teamObj.name || "").toLowerCase();
+            const abbr = (teamObj.abbreviation || "").toLowerCase();
+            const id = String(teamObj.id || "");
+
+            return teams.find(t =>
+                (t.espnId && t.espnId === id) ||
+                t.name.toLowerCase() === displayName ||
+                t.abbr.toLowerCase() === abbr ||
+                (shortName && t.name.toLowerCase().includes(shortName)) ||
+                (nickname && t.name.toLowerCase().includes(nickname)) ||
+                (t.altNames && t.altNames.some(alt =>
+                    displayName.includes(alt) || shortName.includes(alt) || abbr === alt
+                ))
+            );
+        }
+
+        function extractEntriesFromEspnStandings(data) {
+            let entries = [];
+            if (!data) return entries;
+            if (data.standings && data.standings.entries) {
+                entries = entries.concat(data.standings.entries);
+            }
+            if (data.children) {
+                data.children.forEach(child => {
+                    entries = entries.concat(extractEntriesFromEspnStandings(child));
+                });
+            }
+            return entries;
+        }
+
+        function applyStandingsToLeague(league, entries) {
+            entries.forEach(entry => {
+                const stats = entry.stats || [];
+                const getStat = (statName) => {
+                    const found = stats.find(s => s.name === statName);
+                    return found ? parseFloat(found.value) : 0;
+                };
+
+                const teamObj = entry.team || {};
+                const liveLogo = teamObj.logos && teamObj.logos[0] ? teamObj.logos[0].href : null;
+                const matched = matchTeamInLeague(league, teamObj);
+
+                if (matched) {
+                    matched.winPercent = getStat("winPercent");
+                    matched.wins = getStat("wins");
+                    matched.pointDifferential = getStat("pointDifferential");
+                    if (liveLogo) {
+                        matched.espnLogoUrl = liveLogo;
+                    }
+                }
+            });
+        }
+
+        async function fetchNBALive() {
+            const data = await fetchJsonWithCorsFallback("https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?seasontype=2");
+            const entries = extractEntriesFromEspnStandings(data);
+            if (entries.length > 0) {
+                applyStandingsToLeague("NBA", entries);
+                liveDataReady.NBA = true;
+            }
+        }
+
+        async function fetchGLeagueLive() {
+            const data = await fetchJsonWithCorsFallback("https://site.api.espn.com/apis/v2/sports/basketball/nba-development/standings?seasontype=2");
+            const entries = extractEntriesFromEspnStandings(data);
+            if (entries.length > 0) {
+                applyStandingsToLeague("GLeague", entries);
+                liveDataReady.GLeague = true;
+            }
+        }
+
+        async function fetchCollegeLive() {
+            teamsDatabase.College.forEach(t => { t.apRank = 999; });
+
+            const [rData, sData] = await Promise.all([
+                fetchJsonWithCorsFallback("https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/rankings"),
+                fetchJsonWithCorsFallback("https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?seasontype=2")
+            ]);
+
+            let updatedAny = false;
+
+            if (rData && rData.rankings) {
+                const polls = rData.rankings || [];
+                const apPoll = polls.find(p => (p.type || "").toLowerCase() === "ap" || (p.name || "").toLowerCase().includes("ap")) || polls[0];
+                if (apPoll && apPoll.ranks) {
+                    apPoll.ranks.forEach(item => {
+                        const teamId = String(item.team?.id || "");
+                        const teamName = (item.team?.nickname || item.team?.location || "").toLowerCase();
+                        const matched = teamsDatabase.College.find(t =>
+                            t.espnId === teamId || (teamName && t.name.toLowerCase().includes(teamName))
+                        );
+                        if (matched) {
+                            matched.apRank = item.current || 999;
+                        }
+                    });
+                    updatedAny = true;
+                }
+            }
+
+            if (sData) {
+                const entries = extractEntriesFromEspnStandings(sData);
+                if (entries.length > 0) {
+                    applyStandingsToLeague("College", entries);
+                    updatedAny = true;
+                }
+            }
+
+            if (updatedAny) {
+                liveDataReady.College = true;
+            }
+        }
+
+        async function fetchAllLiveStandings() {
+            const statusEl = document.getElementById("syncStatus");
+            if (!document.getElementById("mainRankSwitch").checked) return;
+
+            statusEl.textContent = "Syncing...";
+            statusEl.classList.remove("live");
+
+            await Promise.allSettled([
+                fetchNBALive(),
+                fetchGLeagueLive(),
+                fetchCollegeLive()
+            ]);
+
+            const anyLive = liveDataReady.NBA || liveDataReady.GLeague || liveDataReady.College;
+            if (anyLive) {
+                const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                statusEl.textContent = `Live (${timeStr})`;
+                statusEl.classList.add("live");
+            } else {
+                statusEl.textContent = "Baseline Ranks";
+            }
+
+            refreshAllBoardDisplays();
+        }
+
+        // --- SWITCH HANDLERS ---
+        function handleMainSwitch() {
+            const mainSwitch = document.getElementById("mainRankSwitch");
+            const liveSwitch = document.getElementById("liveRankSwitch");
+            const liveLabel = document.getElementById("liveSwitchLabel");
+            const statusEl = document.getElementById("syncStatus");
+
+            if (mainSwitch.checked) {
+                liveSwitch.disabled = false;
+                liveLabel.classList.remove("disabled");
+                fetchAllLiveStandings();
+            } else {
+                liveSwitch.checked = false;
+                liveSwitch.disabled = true;
+                liveLabel.classList.add("disabled");
+                handleLiveSwitch();
+                statusEl.textContent = "Static Ranks";
+                statusEl.classList.remove("live");
+                refreshAllBoardDisplays();
+            }
+        }
+
+        function handleLiveSwitch() {
+            const mainSwitch = document.getElementById("mainRankSwitch");
+            const liveSwitch = document.getElementById("liveRankSwitch");
+
+            if (livePollInterval) {
+                clearInterval(livePollInterval);
+                livePollInterval = null;
+            }
+
+            if (mainSwitch.checked && liveSwitch.checked) {
+                fetchAllLiveStandings();
+                livePollInterval = setInterval(fetchAllLiveStandings, 60000);
+            }
+        }
+
+        // --- GLOBAL & PER-BOARD CONTROLS ---
+        function populatePoolSelect(selectEl, league, selectedValue) {
+            const pools = leaguePools[league] || [];
+            selectEl.innerHTML = pools.map(p =>
+                `<option value="${p.value}" ${p.value === selectedValue ? "selected" : ""}>${p.label}</option>`
+            ).join("");
+        }
+
+        function handleGlobalLeagueChange() {
+            const league = document.getElementById("globalLeague").value;
+            const globalPoolEl = document.getElementById("globalPool");
+            populatePoolSelect(globalPoolEl, league, "All");
+
+            for (let i = 0; i < layoutCount; i++) {
+                boardsState[i].league = league;
+                boardsState[i].pool = "All";
+                generateMatchupForBoard(i);
+            }
+            renderScoreboards();
+        }
+
+        function handleGlobalPoolChange() {
+            const league = document.getElementById("globalLeague").value;
+            const pool = document.getElementById("globalPool").value;
+
+            for (let i = 0; i < layoutCount; i++) {
+                boardsState[i].league = league;
+                boardsState[i].pool = pool;
+                generateMatchupForBoard(i);
+            }
+            renderScoreboards();
+        }
+
+        function handleBoardLeagueChange(index, newLeague) {
+            boardsState[index].league = newLeague;
+            boardsState[index].pool = "All";
+            generateMatchupForBoard(index);
+            renderScoreboards();
+        }
+
+        function handleBoardPoolChange(index, newPool) {
+            boardsState[index].pool = newPool;
+            generateMatchupForBoard(index);
+            renderScoreboards();
+        }
+
+        function setLayoutCount(count) {
+            layoutCount = count;
+            if (activeGamepadBoardIndex >= layoutCount) {
+                activeGamepadBoardIndex = 0;
+            }
+
+            const pills = document.querySelectorAll("#layoutPills button");
+            pills.forEach((btn, idx) => {
+                btn.classList.toggle("active", idx + 1 === count);
+            });
+
+            const globalLeague = document.getElementById("globalLeague").value;
+            const globalPool = document.getElementById("globalPool").value;
+            for (let i = 0; i < layoutCount; i++) {
+                if (!boardsState[i].homeTeam || !boardsState[i].awayTeam) {
+                    boardsState[i].league = globalLeague;
+                    boardsState[i].pool = globalPool;
+                    generateMatchupForBoard(i);
+                }
+            }
+
+            const grid = document.getElementById("scoreboardsGrid");
+            grid.setAttribute("data-count", String(count));
+            renderScoreboards();
+        }
+
+        // --- MATCHUP GENERATION (STRICTLY WITHIN ONE LEAGUE) ---
+        function generateMatchupForBoard(index) {
+            const board = boardsState[index];
+            const leagueTeams = teamsDatabase[board.league];
+
+            let pool = leagueTeams;
+            if (board.pool !== "All") {
+                pool = leagueTeams.filter(t => t.conf === board.pool);
+            }
+            if (pool.length < 2) {
+                pool = leagueTeams;
+            }
+
+            const homeIdx = Math.floor(Math.random() * pool.length);
+            const homeTeam = pool[homeIdx];
+
+            const remaining = pool.filter(t => t.name !== homeTeam.name);
+            const awayIdx = Math.floor(Math.random() * remaining.length);
+            const awayTeam = remaining[awayIdx];
+
+            board.homeTeam = homeTeam;
+            board.awayTeam = awayTeam;
+            board.homeScore = 0;
+            board.awayScore = 0;
+        }
+
+        function simulateSingleBoard(index) {
+            generateMatchupForBoard(index);
+            renderScoreboards();
+        }
+
+        function simulateAllBoards() {
+            for (let i = 0; i < layoutCount; i++) {
+                generateMatchupForBoard(i);
+            }
+            renderScoreboards();
+        }
+
+        function updateBoardScore(index, side, delta) {
+            const board = boardsState[index];
+            if (side === "home") {
+                board.homeScore = Math.max(0, board.homeScore + delta);
+                const el = document.getElementById(`homeScore-${index}`);
+                if (el) el.textContent = board.homeScore;
+            } else {
+                board.awayScore = Math.max(0, board.awayScore + delta);
+                const el = document.getElementById(`awayScore-${index}`);
+                if (el) el.textContent = board.awayScore;
+            }
+        }
+
+        function setActiveGamepadBoard(index) {
+            if (activeGamepadBoardIndex === index) return;
+            activeGamepadBoardIndex = index;
+            document.querySelectorAll(".scoreboard-card").forEach((card, i) => {
+                card.classList.toggle("active-gamepad", i === index);
+            });
+        }
+
+        function refreshAllBoardDisplays() {
+            for (let i = 0; i < layoutCount; i++) {
+                const board = boardsState[i];
+                if (board.homeTeam && board.awayTeam) {
+                    const homeRank = getTeamRank(board.league, board.pool, board.homeTeam);
+                    const awayRank = getTeamRank(board.league, board.pool, board.awayTeam);
+                    const homeNameEl = document.getElementById(`homeName-${i}`);
+                    const awayNameEl = document.getElementById(`awayName-${i}`);
+                    if (homeNameEl) homeNameEl.textContent = `${board.homeTeam.name} (#${homeRank})`;
+                    if (awayNameEl) awayNameEl.textContent = `${board.awayTeam.name} (#${awayRank})`;
+
+                    const homeLogoEl = document.getElementById(`homeLogo-${i}`);
+                    const awayLogoEl = document.getElementById(`awayLogo-${i}`);
+                    if (homeLogoEl && homeLogoEl.src.startsWith("data:image/svg+xml") && board.homeTeam.espnLogoUrl) {
+                        homeLogoEl.src = board.homeTeam.espnLogoUrl;
+                    }
+                    if (awayLogoEl && awayLogoEl.src.startsWith("data:image/svg+xml") && board.awayTeam.espnLogoUrl) {
+                        awayLogoEl.src = board.awayTeam.espnLogoUrl;
+                    }
+                }
+            }
+        }
+
+        // --- RENDER SCOREBOARD CARDS ---
+        function renderScoreboards() {
+            const grid = document.getElementById("scoreboardsGrid");
+            let html = "";
+
+            for (let i = 0; i < layoutCount; i++) {
+                const board = boardsState[i];
+                const home = board.homeTeam;
+                const away = board.awayTeam;
+
+                const bg = home ? home.c1 : "#1d428a";
+                const accent = home ? home.c2 : "#c8102e";
+                const textColor = home ? getContrastYIQ(home.c1) : "#ffffff";
+
+                const homeRank = home ? getTeamRank(board.league, board.pool, home) : "-";
+                const awayRank = away ? getTeamRank(board.league, board.pool, away) : "-";
+
+                const homeTitle = home ? `${home.name} (#${homeRank})` : "Select a Matchup";
+                const awayTitle = away ? `${away.name} (#${awayRank})` : "Select a Matchup";
+
+                const homeLogo = home ? getTeamLogoUrl(board.league, home) : "https://a.espncdn.com/i/teamlogos/nba/500/nba.png";
+                const awayLogo = away ? getTeamLogoUrl(board.league, away) : "https://a.espncdn.com/i/teamlogos/nba/500/nba.png";
+
+                const homeEscapedName = home ? home.name.replace(/'/g, "\\'") : "";
+                const awayEscapedName = away ? away.name.replace(/'/g, "\\'") : "";
+
+                const poolOptionsHtml = (leaguePools[board.league] || []).map(p =>
+                    `<option value="${p.value}" ${p.value === board.pool ? "selected" : ""}>${p.label}</option>`
+                ).join("");
+
+                html += `
+                    <section class="scoreboard-card ${i === activeGamepadBoardIndex ? "active-gamepad" : ""}"
+                             style="--bg-color: ${bg}; --accent-color: ${accent}; --text-color: ${textColor};"
+                             onclick="setActiveGamepadBoard(${i})">
+                        <div class="board-header">
+                            <div class="board-header-left">
+                                <span class="board-badge">Board ${i + 1}</span>
+                                <span class="gamepad-pill">🎮 Active</span>
+                            </div>
+                            <div class="board-header-right">
+                                <select class="board-select" aria-label="Board ${i + 1} League"
+                                        onchange="event.stopPropagation(); handleBoardLeagueChange(${i}, this.value)">
+                                    <option value="NBA" ${board.league === "NBA" ? "selected" : ""}>NBA</option>
+                                    <option value="GLeague" ${board.league === "GLeague" ? "selected" : ""}>G League</option>
+                                    <option value="College" ${board.league === "College" ? "selected" : ""}>College</option>
+                                </select>
+                                <select class="board-select" aria-label="Board ${i + 1} Pool"
+                                        onchange="event.stopPropagation(); handleBoardPoolChange(${i}, this.value)">
+                                    ${poolOptionsHtml}
+                                </select>
+                                <button type="button" class="board-sim-btn"
+                                        onclick="event.stopPropagation(); simulateSingleBoard(${i})">↻ Simulate</button>
+                            </div>
+                        </div>
+
+                        <div class="board-body">
+                            <!-- Home Team -->
+                            <div class="team">
+                                <div class="home-away-label">Home (Theme)</div>
+                                <div class="team-name" id="homeName-${i}">${homeTitle}</div>
+                                <div class="logo-container">
+                                    <img id="homeLogo-${i}" data-fallback-step="0" src="${homeLogo}" alt="Home Logo"
+                                         onerror="handleLogoError(this, '${board.league}', '${homeEscapedName}')">
+                                </div>
+                                <div class="score" id="homeScore-${i}">${board.homeScore}</div>
+                                <div class="score-controls">
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'home', 1)">+1</button>
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'home', 2)">+2</button>
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'home', 3)">+3</button>
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'home', -1)">-1</button>
+                                </div>
+                            </div>
+
+                            <div class="vs">VS</div>
+
+                            <!-- Away Team -->
+                            <div class="team">
+                                <div class="home-away-label">Away</div>
+                                <div class="team-name" id="awayName-${i}">${awayTitle}</div>
+                                <div class="logo-container">
+                                    <img id="awayLogo-${i}" data-fallback-step="0" src="${awayLogo}" alt="Away Logo"
+                                         onerror="handleLogoError(this, '${board.league}', '${awayEscapedName}')">
+                                </div>
+                                <div class="score" id="awayScore-${i}">${board.awayScore}</div>
+                                <div class="score-controls">
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'away', 1)">+1</button>
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'away', 2)">+2</button>
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'away', 3)">+3</button>
+                                    <button type="button" onclick="event.stopPropagation(); updateBoardScore(${i}, 'away', -1)">-1</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        // --- FULLSCREEN SUPPORT ---
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        document.addEventListener("fullscreenchange", () => {
+            const btn = document.getElementById("fullscreenBtn");
+            btn.textContent = document.fullscreenElement ? "✕ Exit Fullscreen" : "⛶ Fullscreen";
+        });
+
+        // --- PS5 CONTROLLER (GAMEPAD API) SUPPORT ---
+        let previousButtonStates = [];
+
+        function pollGamepads() {
+            const gamepads = navigator.getGamepads ? navigator.getGamepads() : (navigator.webkitGetGamepads ? navigator.webkitGetGamepads() : []);
+            const gamepad = gamepads[0];
+
+            if (gamepad) {
+                if (previousButtonStates.length !== gamepad.buttons.length) {
+                    previousButtonStates = new Array(gamepad.buttons.length).fill(false);
+                }
+
+                const checkButtonPress = (index, callback) => {
+                    const isPressed = gamepad.buttons[index]?.pressed;
+                    const wasPressed = previousButtonStates[index];
+                    if (isPressed && !wasPressed) {
+                        callback();
+                    }
+                    previousButtonStates[index] = isPressed;
+                };
+
+                // Home Team Controls (D-Pad) on Active Board
+                checkButtonPress(12, () => updateBoardScore(activeGamepadBoardIndex, "home", 1));  // D-Pad Up
+                checkButtonPress(15, () => updateBoardScore(activeGamepadBoardIndex, "home", 2));  // D-Pad Right
+                checkButtonPress(13, () => updateBoardScore(activeGamepadBoardIndex, "home", 3));  // D-Pad Down
+                checkButtonPress(14, () => updateBoardScore(activeGamepadBoardIndex, "home", -1)); // D-Pad Left
+
+                // Away Team Controls (Face Buttons) on Active Board
+                checkButtonPress(3, () => updateBoardScore(activeGamepadBoardIndex, "away", 1));   // Triangle
+                checkButtonPress(1, () => updateBoardScore(activeGamepadBoardIndex, "away", 2));   // Circle
+                checkButtonPress(0, () => updateBoardScore(activeGamepadBoardIndex, "away", 3));   // Cross (X)
+                checkButtonPress(2, () => updateBoardScore(activeGamepadBoardIndex, "away", -1));  // Square
+
+                // L1 / R1 Bumpers cycle active scoreboard in multi-board mode
+                checkButtonPress(4, () => setActiveGamepadBoard((activeGamepadBoardIndex - 1 + layoutCount) % layoutCount));
+                checkButtonPress(5, () => setActiveGamepadBoard((activeGamepadBoardIndex + 1) % layoutCount));
+            }
+
+            requestAnimationFrame(pollGamepads);
+        }
+
+        // --- INITIALIZATION ---
+        window.addEventListener("DOMContentLoaded", () => {
+            populatePoolSelect(document.getElementById("globalPool"), "NBA", "All");
+            generateMatchupForBoard(0);
+            renderScoreboards();
+
+            if (document.getElementById("mainRankSwitch").checked) {
+                fetchAllLiveStandings();
+            }
+        });
+
+        pollGamepads();
+    </script>
+</body>
+</html>
